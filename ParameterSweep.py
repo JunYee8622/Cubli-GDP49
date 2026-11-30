@@ -5,11 +5,11 @@ import numpy as np
 def angle_error_abs(gains):
     WheelVweight = 1e-9
     peakreductionweight = 0.2
-    kp1, ki, kd, kp2 = gains
+    kp1, ki, kd, kp2, kd2 = gains
     angledelta = BD.angle_offset(BD.x_dist, BD.y_dist)
     simtime = 10
     dt = 0.001
-    Arr_timepoints, Arr_angles, Arr_wheelAngle, WheelVels = BD.simulate(True, simtime, dt, 0, 0.015, (kp1, ki, kd, kp2))
+    Arr_timepoints, Arr_angles, Arr_wheelAngle, WheelVels = BD.simulate(True, simtime, dt, 0, 0.015, (kp1, ki, kd, kp2, kd2))
     if Arr_timepoints[-1] < (0.95*simtime):
         return(1e12 * (simtime - Arr_timepoints[-1]))
     else:
@@ -19,9 +19,15 @@ def angle_error_abs(gains):
             summedError += (abs(Arr_angles[i] - np.rad2deg(angledelta)) ) *dt * Arr_timepoints[i]
         return(summedError)
 
-initialguess = [3.3, 0.001, 0.22, 0.001]
+initialguess = [415, 0, 48, 2.661e-6, 0.08642]
 
-result = optimize.minimize(angle_error_abs, initialguess, bounds =[(0, 100),(0, 100),(0, 100),(0, 100)], method = 'Nelder-Mead')
+'''const float kp = 415;
+const float kd = 48; //52.46;
+const float kpw = 2.661e-6;
+const float kdw = 0.08642;
+'''
+
+result = optimize.minimize(angle_error_abs, initialguess, bounds =[(0, 600),(0, 1),(0, 100),(0, 10), (0, 10)], method = 'Nelder-Mead')
 
 print(result.x)
 print(result.nfev)

@@ -92,14 +92,15 @@ def dist_torque(dt, t = 0, use = False):
 ####
 #Control
 
-def pid_control(theta, theta_vel, WheelV, cumulative_error, Kp = 5, Ki = 0.01, Kd = 0.1, Kp2 = 0.2, maxT = 0.110, use = True):
+def pid_control(theta, theta_vel, WheelV, WheelV_acceleration, cumulative_error, Kp = 5, Ki = 0.01, Kd = 0.1, Kp2 = 0.2, Kd2 = 0.01, maxT = 0.110, use = True):
     if use == False:
         return(0)
     # Calculate the control torque using a PD controller
     P_control = Kp * theta  # Proportional term
-    I_control = Ki * cumulative_error  # Integral term for wheel speed control
+    I_control = Ki * cumulative_error  # Integral term for wheel speed control    not in willems
     D_control = Kd * theta_vel  # Derivative term
     P2_control = Kp2 * WheelV  # Proportional term for wheel speed
+    D2_control = Kd2 * WheelV_acceleration  # Derivative term for wheel speed
     T_control = P_control + I_control + D_control + P2_control
     # if abs(T_control) > maxT:
     #     T_control = np.sign(T_control) * maxT  # Limit the torque to the maximum motor torque
@@ -119,7 +120,7 @@ m_leverTotal = TotalMassLever(x_dist, y_dist, m_total)
 
 
 
-def simulate(sweep = False, simulate_time = 10, dt = 0.001, thetaInit_deg = 5, delayTime = 15e-3, Gains = (3.3, 0.001, 0.23, 0.001)):
+def simulate(sweep = False, simulate_time = 10, dt = 0.001, thetaInit_deg = 5, delayTime = 15e-3, Gains = (3.3, 0.001, 0.23, 0.001, 0.001)):
     random.seed(1005)
     theta = np.deg2rad(thetaInit_deg) # initial angle (degrees)
     theta_vel = 0 # initial angular velocity (rad/s)
@@ -216,7 +217,7 @@ def simulate(sweep = False, simulate_time = 10, dt = 0.001, thetaInit_deg = 5, d
         Arr_angles.append(np.rad2deg(theta))
         Arr_wheelAngle.append(wheelAngle)
         
-        T_demand = pid_control(Arr_thetaMeasured[-delayCycles], Arr_thetaVelMeasured[-delayCycles], Arr_wheelVMeasured[-delayCycles], Arr_cumulativeError[-delayCycles], Kp = Gains[0], Ki = Gains[1], Kd = Gains[2], Kp2 = Gains[3], maxT = max_motor_torque, use = True)
+        T_demand = pid_control(Arr_thetaMeasured[-delayCycles], Arr_thetaVelMeasured[-delayCycles], Arr_wheelVMeasured[-delayCycles], wheel_angular_acceleration, Arr_cumulativeError[-delayCycles], Kp = Gains[0], Ki = Gains[1], Kd = Gains[2], Kp2 = Gains[3], Kd2 = Gains[4], maxT = max_motor_torque, use = True)
         T_friction = MD.MotorFrictionTorque(60*WheelV/(2*np.pi), useTanh=(True, 2))  #gnaehgb
         T_wheel, saturated = MD.delivered_torque(60*WheelV/(2*np.pi), T_demand/K, thermILimit, K)    #huarhiaelg
         '''Thermal Current limits'''
